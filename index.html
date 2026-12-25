@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<title>حاسبة تكاليف السفر</title>
+<style>
+:root{--bg:#f3f6fa;--panel:#fff;--ink:#142536;--muted:#64748b;--line:#e2e8f0;--brand:#146c94;--brand2:#0f766e;--soft:#eaf4f8;--danger:#b42318;--shadow:0 10px 28px #0f172a0d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.6}
+header{background:linear-gradient(120deg,#102a43,#146c94);color:white;padding:26px 18px 34px}
+.wrap{max-width:1180px;margin:auto;padding:0 16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(23px,4vw,34px);margin:0 0 5px}.sub{color:#d9eaf2;margin:0}
+button,select,input{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--brand);color:white;font-weight:700}
+button.secondary{background:#e8eef3;color:#23384a}button.outline{background:transparent;border:1px solid #ffffff88;color:white}button.danger{background:#fff0ef;color:var(--danger)}
+main{padding:22px 0 50px}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,.8fr);gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}.field label,.small-label{font-size:12px;color:var(--muted);font-weight:700}
+input,select{width:100%;min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid #8bc5d8;border-color:var(--brand)}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.pill{font-size:11px;padding:4px 9px;border-radius:99px;background:#e6f4f1;color:#0f766e;font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}.tabs button{background:#e5edf3;color:#31465a}.tabs button.active{background:var(--brand);color:#fff}
+.summary{position:sticky;top:12px}.big{font-size:30px;font-weight:800;letter-spacing:-1px}.muted{color:var(--muted)}.metric{padding:12px;border-radius:12px;background:#f5f8fb}.metric strong{display:block;font-size:19px}.metric span{font-size:12px;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.total{background:linear-gradient(135deg,#e8f5f7,#e9f7f1);border:1px solid #cce8e5}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--muted);font-size:11px}
+.cost-row{display:grid;grid-template-columns:1.2fr .8fr .85fr .85fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.cost-row:last-child{border:0}.cost-row .field label{font-size:10px}
+.check{display:flex;gap:7px;align-items:center;font-size:13px;color:#334155}.check input{width:auto}
+.hidden{display:none!important}.notice{background:#fff8e7;border:1px solid #f4dfaa;padding:10px 12px;border-radius:10px;color:#75520b;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:0 0 auto}
+.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px 0 25px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.summary{position:static}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.grid,.grid3{grid-template-columns:1fr}.cost-row{grid-template-columns:1fr 1fr}.cost-row .field:first-child{grid-column:1/-1}.cost-row button{grid-column:1/-1}.top{align-items:flex-start}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#102a43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (err) {
+      console.warn('تعذر تسجيل خدمة العمل دون إنترنت:', err);
+    });
+  });
+}
+</script>
+</head>
+<body>
+<header><div class="wrap top">
+ <div><h1>حاسبة تكاليف السفر</h1><p class="sub">خطّط للرحلة، وزّع المصاريف، واعرف حصة كل مسافر.</p></div>
+ <div class="actions"><button class="outline" id="newTrip">＋ رحلة جديدة</button><button class="outline" id="exportBtn">تصدير البيانات</button></div>
+</div></header>
+<main class="wrap">
+ <div class="tabs" id="tripTabs"></div>
+ <div class="layout">
+  <section>
+   <div class="card">
+    <div class="row between"><h2>١. معلومات الرحلة</h2><span class="pill">قابلة للتعديل</span></div>
+    <div class="grid">
+     <div class="field"><label>اسم الرحلة</label><input id="tripName" placeholder="مثلاً: إجازة مصر"></div>
+     <div class="field"><label>الدولة</label><input id="country" placeholder="مصر"></div>
+     <div class="field"><label>المدينة / المنطقة</label><input id="city" placeholder="القاهرة"></div>
+     <div class="field"><label>عدد المسافرين</label><input id="people" type="number" min="1" max="100" value="4"></div>
+     <div class="field"><label>عدد الأيام</label><input id="days" type="number" min="1" value="7"></div>
+     <div class="field"><label>عدد الليالي</label><input id="nights" type="number" min="0" value="6"></div>
+     <div class="field"><label>وسيلة السفر</label><select id="transport"><option value="flight">الطيران</option><option value="car">السيارة الخاصة</option><option value="both">الطيران + سيارة / تنقلات</option><option value="other">أخرى</option></select></div>
+     <div class="field"><label>عملة العرض</label><select id="currency"><option value="OMR">ريال عماني (OMR)</option><option value="USD">دولار أمريكي (USD)</option><option value="EGP">جنيه مصري (EGP)</option><option value="SAR">ريال سعودي (SAR)</option><option value="AED">درهم إماراتي (AED)</option><option value="EUR">يورو (EUR)</option></select></div>
+    </div>
+    <p class="hint">يمكنك استخدام أي وجهة. العملة المختارة هي عملة العرض والحساب الأساسية.</p>
+   </div>
+   <div class="card">
+    <h2>٢. أسعار الصرف</h2>
+    <div class="grid3">
+     <div class="field"><label>العملة المحلية للمصاريف</label><select id="localCurrency"><option>OMR</option><option>EGP</option><option>USD</option><option>SAR</option><option>AED</option><option>EUR</option><option>GBP</option><option>TRY</option><option>INR</option></select></div>
+     <div class="field"><label>سعر 1 من العملة المحلية</label><input id="exchange" type="number" min="0.000001" step="any" value="1"></div>
+     <div class="field"><label>يساوي من عملة العرض</label><input id="exchangeResult" disabled value="1.000000"></div>
+    </div>
+    <p class="hint">أدخل سعر الصرف يدوياً: مثلاً إذا كانت عملة العرض OMR، اكتب قيمة الريال العماني المقابلة لوحدة العملة المحلية. لا يتم جلب الأسعار تلقائياً دون إنترنت.</p>
+   </div>
+   <div class="card">
+    <div class="row between"><h2>٣. تفاصيل المصاريف</h2><button class="secondary" id="addCost">＋ إضافة بند</button></div>
+    <div class="notice">أدخل السعر للوحدة التي تختارها. السكن يبدأ تلقائياً بسعر الليلة ويُضرب في عدد الليالي، والطعام والشراب يبدأ تلقائياً بسعر الفرد في اليوم ويُضرب في عدد الأفراد وأيام الرحلة. يمكنك تغيير طريقة الحساب لأي بند. يعتمد الحساب على السعر الفعلي إذا أدخلته.</div>
+    <div id="costs"></div>
+    <p class="hint">الأسعار التي تدخلها هنا بعملة المصاريف المحلية، وسيحوّلها البرنامج إلى عملة العرض حسب سعر الصرف أعلاه.</p>
+   </div>
+   <div class="card">
+    <h2>٤. توزيع المصاريف الفردية</h2>
+    <p class="hint">أدخل اسماً لكل مسافر، ثم اربط أي بند فردي بالشخص المعني. البنود المشتركة تُوزع بالتساوي تلقائياً.</p>
+    <div id="travellers"></div>
+   </div>
+   <div class="card">
+    <h2>٥. مقارنة الرحلات</h2>
+    <p class="hint">أنشئ أكثر من رحلة من زر «رحلة جديدة» في الأعلى. ستظهر مقارنة تكلفة الفرد لكل رحلة هنا.</p>
+    <div id="comparison"></div>
+   </div>
+  </section>
+  <aside class="summary">
+   <div class="card">
+    <h2>ملخص الميزانية</h2>
+    <div class="metric total"><span>التكلفة الإجمالية</span><div class="big" id="grandTotal">0.000 OMR</div></div>
+    <div class="metrics" style="margin-top:10px">
+     <div class="metric"><span>تكلفة الفرد</span><strong id="perPerson">0.000</strong></div>
+     <div class="metric"><span>عدد المسافرين</span><strong id="peopleSummary">4</strong></div>
+     <div class="metric"><span>المشتركة</span><strong id="sharedTotal">0.000</strong></div>
+     <div class="metric"><span>الفردية</span><strong id="individualTotal">0.000</strong></div>
+    </div>
+   </div>
+   <div class="card">
+    <div class="row between"><h2>حصة كل مسافر</h2><span class="pill">توزيع مختلط</span></div>
+    <div id="shareTable"></div>
+   </div>
+   <div class="card">
+    <h2>إدارة الرحلة</h2>
+    <div class="actions">
+     <button id="saveBtn">حفظ الآن</button>
+     <button class="secondary" id="printBtn">طباعة / PDF</button>
+     <button class="secondary" id="resetBtn">إعادة ضبط الرحلة</button>
+     <button class="danger" id="deleteBtn">حذف الرحلة</button>
+    </div>
+    <p class="hint" id="saveStatus">يتم الحفظ تلقائياً على هذا الجهاز عند التعديل.</p>
+   </div>
+  </aside>
+ </div>
+</main>
+<footer>حاسبة مستقلة تعمل دون اتصال بالإنترنت — تُحفظ البيانات محلياً في المتصفح على هذا الجهاز.</footer>
+<script>
+const CATEGORIES=["السكن","الطعام والشراب","الطيران","المواصلات","الأنشطة السياحية","الوقود","التسوق","التأمين","مصاريف الطوارئ","أخرى"];
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const blankTrip=(n=1)=>({id:uid(),name:"رحلة "+n,country:"",city:"",people:4,days:7,nights:6,transport:"flight",currency:"OMR",localCurrency:"OMR",exchange:1,names:["المسافر 1","المسافر 2","المسافر 3","المسافر 4"],costs:CATEGORIES.map((c,i)=>({id:uid(),category:c,description:"",estimated:0,actual:"",mode:"shared",person:0}))});
+let trips=[],active=0,loading=false;
+function load(){try{const x=JSON.parse(localStorage.getItem("travelCostTrips"));if(Array.isArray(x)&&x.length)trips=x;}catch(e){}if(!trips.length)trips=[blankTrip()];active=Math.min(active,trips.length-1)}
+function t(){return trips[active]}
+function num(v){const x=Number(v);return Number.isFinite(x)&&x>0?x:0}
+function fmt(v,cur=t().currency){return (v||0).toLocaleString("en-US",{minimumFractionDigits:3,maximumFractionDigits:3})+" "+cur}
+function save(){localStorage.setItem("travelCostTrips",JSON.stringify(trips));$("saveStatus").textContent="تم الحفظ تلقائياً على هذا الجهاز."}
+function bindFields(){const x=t();const map={tripName:"name",country:"country",city:"city",people:"people",days:"days",nights:"nights",transport:"transport",currency:"currency",localCurrency:"localCurrency",exchange:"exchange"};
+Object.entries(map).forEach(([id,k])=>{const el=$(id);el.value=x[k]??"";el.oninput=()=>{x[k]=["people","days","nights","exchange"].includes(k)?Number(el.value):el.value;if(k==="people")syncNames();render();save()};});
+$("exchangeResult").value=Number(x.exchange||0).toFixed(6);
+}
+function defaultBasis(category){
+ if(category==="السكن") return "night";
+ if(category==="الطعام والشراب") return "person_day";
+ if(category==="الأنشطة السياحية" || category==="الطيران" || category==="التأمين") return "person";
+ return "trip";
+}
+function basisLabel(b){
+ return ({trip:"للفترة كاملة",night:"لليلة الواحدة",day:"لليوم الواحد",person:"للفرد الواحد",person_day:"للفرد في اليوم"})[b]||"للفترة كاملة";
+}
+function multiplier(c){
+ const b=c.basis||defaultBasis(c.category);
+ if(b==="night") return Math.max(0,Number(t().nights)||0);
+ if(b==="day") return Math.max(0,Number(t().days)||0);
+ if(b==="person") return Math.max(1,Number(t().people)||1);
+ if(b==="person_day") return Math.max(1,Number(t().people)||1)*Math.max(0,Number(t().days)||0);
+ return 1;
+}
+function costValue(c){return num(c.actual!==""?c.actual:c.estimated)*multiplier(c)*num(t().exchange)}
+function totals(){let shared=0,individual=0;const person=Array.from({length:Math.max(1,Number(t().people)||1)},()=>0);
+t().costs.forEach(c=>{const v=costValue(c);if(c.mode==="shared"){shared+=v;person.forEach((_,i)=>person[i]+=v/person.length)}else{individual+=v;const i=Math.max(0,Math.min(person.length-1,Number(c.person)||0));person[i]+=v;}});
+return {shared,individual,total:shared+individual,person};}
+function renderCosts(){const host=$("costs");host.innerHTML="";t().costs.forEach(c=>{const row=document.createElement("div");row.className="cost-row";
+row.innerHTML=`<div class="field"><label>نوع المصروف / الوصف</label><select class="cat">${CATEGORIES.map(v=>`<option ${v===c.category?"selected":""}>${v}</option>`).join("")}</select><input class="desc" placeholder="تفاصيل اختيارية" style="margin-top:5px"><label style="margin-top:5px">السعر الذي تدخله هو</label><select class="basis"><option value="trip">للفترة كاملة</option><option value="night">لليلة الواحدة</option><option value="day">لليوم الواحد</option><option value="person">للفرد الواحد</option><option value="person_day">للفرد في اليوم</option></select></div>
+<div class="field"><label>تقديري (للوحدة)</label><input class="est" type="number" min="0" step="any" value="${c.estimated||0}"></div>
+<div class="field"><label>فعلي (للوحدة)</label><input class="act" type="number" min="0" step="any" placeholder="استخدم التقديري" value="${c.actual}"></div>
+<div class="field"><label>طريقة التحميل</label><select class="mode"><option value="shared">مشترك</option><option value="individual">فردي</option></select><select class="person" style="margin-top:5px">${t().names.map((n,i)=>`<option value="${i}">${escapeHtml(n)}</option>`).join("")}</select></div><button class="danger remove">حذف</button>
+<div class="hint cost-calc" style="grid-column:1/-1"></div>`;
+row.querySelector(".desc").value=c.description||"";row.querySelector(".mode").value=c.mode;row.querySelector(".person").value=c.person||0;row.querySelector(".person").classList.toggle("hidden",c.mode!=="individual");
+if(!c.basis)c.basis=defaultBasis(c.category);
+row.querySelector(".basis").value=c.basis;
+row.querySelector(".cost-calc").textContent=`الحساب: ${basisLabel(c.basis)} × ${multiplier(c)} = ${fmt(costValue(c))}`;
+row.querySelector(".basis").onchange=e=>{c.basis=e.target.value;renderCosts();renderSummary();save()};
+row.querySelector(".cat").onchange=e=>{c.category=e.target.value;c.basis=defaultBasis(c.category);save();render()};
+
+row.querySelector(".desc").oninput=e=>{c.description=e.target.value;save()};
+row.querySelector(".est").oninput=e=>{c.estimated=e.target.value;renderSummary();save()};
+row.querySelector(".act").oninput=e=>{c.actual=e.target.value;renderSummary();save()};
+row.querySelector(".mode").onchange=e=>{c.mode=e.target.value;row.querySelector(".person").classList.toggle("hidden",c.mode!=="individual");renderSummary();save()};
+row.querySelector(".person").onchange=e=>{c.person=Number(e.target.value);renderSummary();save()};
+row.querySelector(".remove").onclick=()=>{t().costs=t().costs.filter(z=>z.id!==c.id);render();save()};
+host.appendChild(row);
+});}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function syncNames(){const x=t(),n=Math.max(1,Math.min(100,Number(x.people)||1));while(x.names.length<n)x.names.push("المسافر "+(x.names.length+1));x.names=x.names.slice(0,n);t().costs.forEach(c=>c.person=Math.min(c.person,n-1));renderTravellers()}
+function renderTravellers(){const host=$("travellers");host.innerHTML="";t().names.forEach((name,i)=>{const d=document.createElement("div");d.className="field";d.style.marginBottom="8px";d.innerHTML=`<label>المسافر ${i+1}</label><input value="${escapeHtml(name)}" aria-label="اسم المسافر ${i+1}">`;d.querySelector("input").oninput=e=>{t().names[i]=e.target.value;renderCosts();renderSummary();save()};host.appendChild(d)})}
+function renderSummary(){const x=t(),z=totals();$("grandTotal").textContent=fmt(z.total);$("perPerson").textContent=fmt(z.total/Math.max(1,x.people));$("peopleSummary").textContent=x.people;$("sharedTotal").textContent=fmt(z.shared);$("individualTotal").textContent=fmt(z.individual);
+$("exchangeResult").value=Number(x.exchange||0).toFixed(6);
+$("shareTable").innerHTML=`<table><thead><tr><th>المسافر</th><th>حصته</th></tr></thead><tbody>${x.names.map((n,i)=>`<tr><td>${escapeHtml(n||"مسافر "+(i+1))}</td><td><b>${fmt(z.person[i]||0)}</b></td></tr>`).join("")}</tbody></table><p class="hint">إجمالي حصص الأفراد يساوي التكلفة الإجمالية.</p>`;
+renderComparison();}
+function renderComparison(){$("comparison").innerHTML=`<table><thead><tr><th>الرحلة</th><th>الوجهة</th><th>عدد الأفراد</th><th>الإجمالي</th><th>الفرد</th></tr></thead><tbody>${trips.map((x,i)=>{const z=calcTrip(x);return `<tr><td>${i===active?"● ":""}${escapeHtml(x.name)}</td><td>${escapeHtml([x.city,x.country].filter(Boolean).join("، ")||"—")}</td><td>${x.people}</td><td>${fmtFor(z.total,x.currency)}</td><td><b>${fmtFor(z.total/Math.max(1,x.people),x.currency)}</b></td></tr>`}).join("")}</tbody></table>`}
+function fmtFor(v,c){return (v||0).toLocaleString("en-US",{minimumFractionDigits:3,maximumFractionDigits:3})+" "+c}
+function calcTrip(x){let total=0;x.costs.forEach(c=>{let rate=num(x.exchange)||1;total+=num(c.actual!==""?c.actual:c.estimated)*rate});return {total}}
+function renderTabs(){$("tripTabs").innerHTML="";trips.forEach((x,i)=>{const b=document.createElement("button");b.textContent=x.name||"رحلة "+(i+1);b.className=i===active?"active":"";b.onclick=()=>{active=i;render();};$("tripTabs").appendChild(b)})}
+function render(){loading=true;renderTabs();bindFields();syncNames();renderCosts();renderSummary();loading=false}
+$("addCost").onclick=()=>{t().costs.push({id:uid(),category:"أخرى",description:"",estimated:0,actual:"",mode:"shared",person:0,basis:"trip"});renderCosts();save()};
+$("newTrip").onclick=()=>{trips.push(blankTrip(trips.length+1));active=trips.length-1;render();save()};
+$("saveBtn").onclick=()=>{save();$("saveStatus").textContent="تم حفظ الرحلة."};
+$("printBtn").onclick=()=>window.print();
+$("resetBtn").onclick=()=>{if(confirm("إعادة ضبط بيانات هذه الرحلة؟")){const old=t(),fresh=blankTrip(active+1);fresh.name=old.name;trips[active]=fresh;render();save()}};
+$("deleteBtn").onclick=()=>{if(trips.length===1){alert("لا يمكن حذف الرحلة الوحيدة. يمكنك إعادة ضبطها.");return}if(confirm("هل تريد حذف هذه الرحلة نهائياً من هذا المتصفح؟")){trips.splice(active,1);active=Math.max(0,active-1);render();save()}};
+$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(trips,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="travel-budgets.json";a.click();URL.revokeObjectURL(a.href)};
+load();render();
+</script>
+</body></html>
